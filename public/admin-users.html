@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Người Dùng - Admin</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h1>👟 Quản Lý Cửa Hàng</h1>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="admin-dashboard.html">Dashboard</a></li>
+                <li><a href="admin-products.html">Sản Phẩm</a></li>
+                <li><a href="admin-orders.html">Đơn Hàng</a></li>
+                <li><a href="admin-customers.html">Khách Hàng</a></li>
+                <li><a href="admin-warehouse.html">Kho</a></li>
+                <li><a href="admin-users.html" class="active">Người Dùng</a></li>
+                <li><a href="admin-reports.html">Báo Cáo</a></li>
+                <li><a href="#" onclick="logout()">Đăng Xuất</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-header">
+            <h2>Quản Lý Người Dùng</h2>
+            <button class="btn btn-primary" onclick="openUserModal()">+ Thêm Người Dùng</button>
+        </div>
+
+        <div class="table-container">
+            <table id="usersTable">
+                <thead>
+                    <tr>
+                        <th>Tên Đăng Nhập</th>
+                        <th>Họ Tên</th>
+                        <th>Email</th>
+                        <th>Số Điện Thoại</th>
+                        <th>Vai Trò</th>
+                        <th>Trạng Thái</th>
+                        <th>Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                    <tr>
+                        <td colspan="7">Đang tải...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- User Modal -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeUserModal()">&times;</span>
+            <h2 id="modalTitle">Thêm Người Dùng Mới</h2>
+            <form id="userForm" onsubmit="saveUser(event)">
+                <input type="hidden" id="userId">
+                
+                <div class="form-group">
+                    <label for="userUsername">Tên Đăng Nhập *</label>
+                    <input type="text" id="userUsername" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="userPassword">Mật Khẩu *</label>
+                    <input type="password" id="userPassword">
+                    <small style="color: #6b7280;">Để trống nếu không muốn đổi mật khẩu</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="userFullName">Họ và Tên *</label>
+                    <input type="text" id="userFullName" required>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="userEmail">Email</label>
+                        <input type="email" id="userEmail">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="userPhone">Số Điện Thoại</label>
+                        <input type="tel" id="userPhone">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="userRole">Vai Trò *</label>
+                    <select id="userRole" required>
+                        <option value="">Chọn vai trò</option>
+                        <option value="admin">Quản Trị Viên</option>
+                        <option value="sale">Nhân Viên Bán Hàng</option>
+                        <option value="warehouse">Nhân Viên Kho</option>
+                        <option value="customer">Khách Hàng</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="userStatus">Trạng Thái</label>
+                    <select id="userStatus">
+                        <option value="true">Hoạt động</option>
+                        <option value="false">Vô hiệu hóa</option>
+                    </select>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeUserModal()">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script src="app.js"></script>
+    <script>
+        if (!requireAuth('admin')) return;
+
+        let users = [];
+
+        async function loadUsers() {
+            try {
+                users = await apiCall('/users');
+                displayUsers();
+            } catch (error) {
+                console.error('Error loading users:', error);
+                document.getElementById('usersTableBody').innerHTML = 
+                    '<tr><td colspan="7">Lỗi khi tải dữ liệu</td></tr>';
+            }
+        }
+
+        function displayUsers() {
+            const tbody = document.getElementById('usersTableBody');
+            
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7">Chưa có người dùng nào</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = users.map(user => `
+                <tr>
+                    <td>${user.username}</td>
+                    <td>${user.fullName}</td>
+                    <td>${user.email || '-'}</td>
+                    <td>${user.phone || '-'}</td>
+                    <td>${getRoleText(user.role)}</td>
+                    <td><span class="status-badge ${user.status ? 'status-completed' : 'status-cancelled'}">
+                        ${user.status ? 'Hoạt động' : 'Vô hiệu hóa'}
+                    </span></td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" onclick="editUser('${user.id}')">Sửa</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteUser('${user.id}')">Xóa</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function getRoleText(role) {
+            const roleMap = {
+                'admin': 'Quản Trị Viên',
+                'sale': 'Nhân Viên Bán Hàng',
+                'warehouse': 'Nhân Viên Kho',
+                'customer': 'Khách Hàng',
+                // Backward compatibility
+                'sales_staff': 'Nhân Viên Bán Hàng',
+                'warehouse_staff': 'Nhân Viên Kho'
+            };
+            return roleMap[role] || role;
+        }
+
+        function openUserModal(userId = null) {
+            const modal = document.getElementById('userModal');
+            const form = document.getElementById('userForm');
+            const title = document.getElementById('modalTitle');
+            
+            form.reset();
+            document.getElementById('userId').value = '';
+            document.getElementById('userPassword').required = false;
+            
+            if (userId) {
+                const user = users.find(u => u.id === userId);
+                if (user) {
+                    title.textContent = 'Sửa Người Dùng';
+                    document.getElementById('userId').value = user.id;
+                    document.getElementById('userUsername').value = user.username;
+                    document.getElementById('userFullName').value = user.fullName;
+                    document.getElementById('userEmail').value = user.email || '';
+                    document.getElementById('userPhone').value = user.phone || '';
+                    document.getElementById('userRole').value = user.role;
+                    document.getElementById('userStatus').value = user.status.toString();
+                }
+            } else {
+                title.textContent = 'Thêm Người Dùng Mới';
+                document.getElementById('userPassword').required = true;
+            }
+            
+            modal.style.display = 'block';
+        }
+
+        function closeUserModal() {
+            document.getElementById('userModal').style.display = 'none';
+            document.getElementById('userForm').reset();
+        }
+
+        function editUser(userId) {
+            openUserModal(userId);
+        }
+
+        async function saveUser(event) {
+            event.preventDefault();
+            
+            const userId = document.getElementById('userId').value;
+            const userData = {
+                username: document.getElementById('userUsername').value,
+                fullName: document.getElementById('userFullName').value,
+                email: document.getElementById('userEmail').value,
+                phone: document.getElementById('userPhone').value,
+                role: document.getElementById('userRole').value,
+                status: document.getElementById('userStatus').value === 'true'
+            };
+            
+            const password = document.getElementById('userPassword').value;
+            if (password) {
+                userData.password = password;
+            }
+            
+            try {
+                if (userId) {
+                    await apiCall(`/users/${userId}`, 'PUT', userData);
+                    alert('Người dùng đã được cập nhật!');
+                } else {
+                    await apiCall('/users', 'POST', userData);
+                    alert('Người dùng đã được thêm!');
+                }
+                
+                closeUserModal();
+                loadUsers();
+            } catch (error) {
+                alert('Lỗi: ' + error.message);
+            }
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm('Bạn có chắc chắn muốn xóa người dùng này?')) {
+                return;
+            }
+            
+            try {
+                await apiCall(`/users/${userId}`, 'DELETE');
+                alert('Người dùng đã được xóa!');
+                loadUsers();
+            } catch (error) {
+                alert('Lỗi: ' + error.message);
+            }
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('userModal');
+            if (event.target === modal) {
+                closeUserModal();
+            }
+        }
+
+        loadUsers();
+    </script>
+</body>
+</html>

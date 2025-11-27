@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhân Viên Kho</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h1>👟 Nhân Viên Kho</h1>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="warehouse-dashboard.html" class="active">Dashboard</a></li>
+                <li><a href="warehouse-inventory.html">Tồn Kho</a></li>
+                <li><a href="warehouse-import.html">Nhập Hàng</a></li>
+                <li><a href="#" onclick="logout()">Đăng Xuất</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="dashboard">
+            <div class="page-header">
+                <h2>Dashboard - Nhân Viên Kho</h2>
+                <div>
+                    <span id="userInfo"></span>
+                </div>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-info">
+                        <h3 id="totalProducts">0</h3>
+                        <p>Tổng Sản Phẩm</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">📦</div>
+                    <div class="stat-info">
+                        <h3 id="totalInventory">0</h3>
+                        <p>Tổng Số Lượng</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">⚠️</div>
+                    <div class="stat-info">
+                        <h3 id="lowStock">0</h3>
+                        <p>Sản Phẩm Sắp Hết</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">❌</div>
+                    <div class="stat-info">
+                        <h3 id="outOfStock">0</h3>
+                        <p>Sản Phẩm Hết Hàng</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-sections">
+                <div class="section">
+                    <h3>Sản Phẩm Sắp Hết Hàng</h3>
+                    <div id="lowStockProducts" class="table-container">
+                        <p>Đang tải...</p>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h3>Hướng Dẫn Nhanh</h3>
+                    <div style="padding: 1rem;">
+                        <p><strong>1. Xem tồn kho:</strong> Vào menu "Tồn Kho" để xem danh sách sản phẩm</p>
+                        <p><strong>2. Nhập hàng:</strong> Vào menu "Nhập Hàng" → Tạo phiếu nhập mới</p>
+                        <p><strong>3. Cập nhật số lượng:</strong> Trong "Tồn Kho" → Chọn sản phẩm → Nhấn "Cập nhật"</p>
+                        <p><strong>4. Kiểm kê:</strong> So sánh số lượng thực tế với hệ thống</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="auth.js"></script>
+    <script src="app.js"></script>
+    <script>
+        if (!requireAuth('warehouse', 'warehouse_staff')) return;
+
+        const user = getCurrentUser();
+        if (user) {
+            document.getElementById('userInfo').textContent = `Xin chào, ${user.fullName}`;
+        }
+
+        async function loadDashboard() {
+            try {
+                const products = await apiCall('/products');
+                
+                const totalProducts = products.length;
+                const totalInventory = products.reduce((sum, p) => sum + (p.quantity || 0), 0);
+                const lowStock = products.filter(p => (p.quantity || 0) > 0 && (p.quantity || 0) < 10).length;
+                const outOfStock = products.filter(p => (p.quantity || 0) === 0).length;
+                
+                document.getElementById('totalProducts').textContent = totalProducts;
+                document.getElementById('totalInventory').textContent = totalInventory;
+                document.getElementById('lowStock').textContent = lowStock;
+                document.getElementById('outOfStock').textContent = outOfStock;
+                
+                await loadLowStockProducts();
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        async function loadLowStockProducts() {
+            try {
+                const products = await apiCall('/products');
+                
+                const lowStockProducts = products
+                    .filter(p => (p.quantity || 0) < 10)
+                    .sort((a, b) => (a.quantity || 0) - (b.quantity || 0))
+                    .slice(0, 10);
+                
+                const productsHtml = lowStockProducts.length > 0
+                    ? lowStockProducts.map(product => `
+                        <div style="padding: 0.5rem; border-bottom: 1px solid #e5e7eb;">
+                            <strong>${product.name}</strong> - 
+                            Số lượng: <span style="color: ${product.quantity === 0 ? 'red' : 'orange'}">${product.quantity || 0}</span>
+                        </div>
+                    `).join('')
+                    : '<p>Không có sản phẩm nào sắp hết hàng</p>';
+                
+                document.getElementById('lowStockProducts').innerHTML = productsHtml;
+            } catch (error) {
+                console.error('Error loading low stock products:', error);
+            }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>

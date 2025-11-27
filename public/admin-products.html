@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Sản Phẩm - Admin</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h1>👟 Quản Lý Cửa Hàng</h1>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="admin-dashboard.html">Dashboard</a></li>
+                <li><a href="admin-products.html" class="active">Sản Phẩm</a></li>
+                <li><a href="admin-orders.html">Đơn Hàng</a></li>
+                <li><a href="admin-customers.html">Khách Hàng</a></li>
+                <li><a href="admin-warehouse.html">Kho</a></li>
+                <li><a href="admin-users.html">Người Dùng</a></li>
+                <li><a href="admin-reports.html">Báo Cáo</a></li>
+                <li><a href="#" onclick="logout()">Đăng Xuất</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-header">
+            <h2>Quản Lý Sản Phẩm</h2>
+            <button class="btn btn-primary" onclick="openProductModal()">+ Thêm Sản Phẩm</button>
+        </div>
+
+        <div class="filter-bar">
+            <input type="text" id="searchProducts" placeholder="Tìm kiếm sản phẩm..." onkeyup="filterProducts()">
+            <select id="filterCategory" onchange="filterProducts()">
+                <option value="">Tất cả danh mục</option>
+                <option value="Nam">Nam</option>
+                <option value="Nữ">Nữ</option>
+                <option value="Trẻ em">Trẻ em</option>
+                <option value="Thể thao">Thể thao</option>
+            </select>
+        </div>
+
+        <div class="table-container">
+            <table id="productsTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Tên Sản Phẩm</th>
+                        <th>Thương Hiệu</th>
+                        <th>Giá (VNĐ)</th>
+                        <th>Size</th>
+                        <th>Màu</th>
+                        <th>Số Lượng</th>
+                        <th>Danh Mục</th>
+                        <th>Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody id="productsTableBody">
+                    <tr>
+                        <td colspan="9">Đang tải...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- Product Modal -->
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeProductModal()">&times;</span>
+            <h2 id="modalTitle">Thêm Sản Phẩm Mới</h2>
+            <form id="productForm" onsubmit="saveProduct(event)">
+                <input type="hidden" id="productId">
+                
+                <div class="form-group">
+                    <label for="productName">Tên Sản Phẩm *</label>
+                    <input type="text" id="productName" required>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="productBrand">Thương Hiệu *</label>
+                        <input type="text" id="productBrand" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="productPrice">Giá (VNĐ) *</label>
+                        <input type="number" id="productPrice" required min="0">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="productSize">Size *</label>
+                        <input type="text" id="productSize" required placeholder="VD: 40, 41, 42">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="productColor">Màu *</label>
+                        <input type="text" id="productColor" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="productQuantity">Số Lượng *</label>
+                        <input type="number" id="productQuantity" required min="0">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="productCategory">Danh Mục</label>
+                        <select id="productCategory">
+                            <option value="">Chọn danh mục</option>
+                            <option value="Nam">Nam</option>
+                            <option value="Nữ">Nữ</option>
+                            <option value="Trẻ em">Trẻ em</option>
+                            <option value="Thể thao">Thể thao</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="productDescription">Mô Tả</label>
+                    <textarea id="productDescription" rows="3"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="productImage">URL Hình Ảnh</label>
+                    <input type="text" id="productImage" placeholder="https://...">
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeProductModal()">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script src="app.js"></script>
+    <script src="products.js"></script>
+    <script>
+        if (!requireAuth('admin')) return;
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Đơn Hàng - Cửa Hàng Giày</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h1>👟 Cửa Hàng Giày</h1>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Dashboard</a></li>
+                <li><a href="products.html">Sản Phẩm</a></li>
+                <li><a href="orders.html" class="active">Đơn Hàng</a></li>
+                <li><a href="customers.html">Khách Hàng</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-header">
+            <h2>Quản Lý Đơn Hàng</h2>
+            <button class="btn btn-primary" onclick="openOrderModal()">+ Tạo Đơn Hàng</button>
+        </div>
+
+        <div class="filter-bar">
+            <input type="text" id="searchOrders" placeholder="Tìm kiếm đơn hàng..." onkeyup="filterOrders()">
+            <select id="filterStatus" onchange="filterOrders()">
+                <option value="">Tất cả trạng thái</option>
+                <option value="pending">Chờ xử lý</option>
+                <option value="processing">Đang xử lý</option>
+                <option value="completed">Hoàn thành</option>
+                <option value="cancelled">Đã hủy</option>
+            </select>
+        </div>
+
+        <div class="table-container">
+            <table id="ordersTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Khách Hàng</th>
+                        <th>Sản Phẩm</th>
+                        <th>Tổng Tiền (VNĐ)</th>
+                        <th>Trạng Thái</th>
+                        <th>Phương Thức Thanh Toán</th>
+                        <th>Ngày Tạo</th>
+                        <th>Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody id="ordersTableBody">
+                    <tr>
+                        <td colspan="8">Đang tải...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- Order Modal -->
+    <div id="orderModal" class="modal">
+        <div class="modal-content modal-large">
+            <span class="close" onclick="closeOrderModal()">&times;</span>
+            <h2 id="modalTitle">Tạo Đơn Hàng Mới</h2>
+            <form id="orderForm" onsubmit="saveOrder(event)">
+                <input type="hidden" id="orderId">
+                
+                <div class="form-group">
+                    <label for="orderCustomer">Khách Hàng *</label>
+                    <select id="orderCustomer" required onchange="loadCustomerInfo()">
+                        <option value="">Chọn khách hàng...</option>
+                    </select>
+                </div>
+                
+                <div id="orderItems">
+                    <h3>Sản Phẩm</h3>
+                    <div id="orderItemsList"></div>
+                    <button type="button" class="btn btn-secondary" onclick="addOrderItem()">+ Thêm Sản Phẩm</button>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="orderTotal">Tổng Tiền (VNĐ) *</label>
+                        <input type="number" id="orderTotal" required min="0" readonly>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="orderStatus">Trạng Thái *</label>
+                        <select id="orderStatus" required>
+                            <option value="pending">Chờ xử lý</option>
+                            <option value="processing">Đang xử lý</option>
+                            <option value="completed">Hoàn thành</option>
+                            <option value="cancelled">Đã hủy</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="orderPayment">Phương Thức Thanh Toán</label>
+                    <select id="orderPayment">
+                        <option value="cash">Tiền mặt</option>
+                        <option value="bank">Chuyển khoản</option>
+                        <option value="card">Thẻ</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="orderNotes">Ghi Chú</label>
+                    <textarea id="orderNotes" rows="3"></textarea>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeOrderModal()">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script src="app.js"></script>
+    <script src="orders.js"></script>
+</body>
+</html>

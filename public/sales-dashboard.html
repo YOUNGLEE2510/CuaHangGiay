@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nhân Viên Bán Hàng</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h1>👟 Nhân Viên Bán Hàng</h1>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="sales-dashboard.html" class="active">Dashboard</a></li>
+                <li><a href="sales-products.html">Sản Phẩm</a></li>
+                <li><a href="sales-orders.html">Đơn Hàng</a></li>
+                <li><a href="sales-customers.html">Khách Hàng</a></li>
+                <li><a href="#" onclick="logout()">Đăng Xuất</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="dashboard">
+            <div class="page-header">
+                <h2>Dashboard - Nhân Viên Bán Hàng</h2>
+                <div>
+                    <span id="userInfo"></span>
+                </div>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📦</div>
+                    <div class="stat-info">
+                        <h3 id="todayOrders">0</h3>
+                        <p>Đơn Hàng Hôm Nay</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">💰</div>
+                    <div class="stat-info">
+                        <h3 id="todayRevenue">0</h3>
+                        <p>Doanh Thu Hôm Nay</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">⏳</div>
+                    <div class="stat-info">
+                        <h3 id="pendingOrders">0</h3>
+                        <p>Đơn Chờ Xử Lý</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-info">
+                        <h3 id="newCustomers">0</h3>
+                        <p>Khách Hàng Mới</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-sections">
+                <div class="section">
+                    <h3>Đơn Hàng Gần Đây</h3>
+                    <div id="recentOrders" class="table-container">
+                        <p>Đang tải...</p>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h3>Hướng Dẫn Nhanh</h3>
+                    <div style="padding: 1rem;">
+                        <p><strong>1. Tạo đơn hàng mới:</strong> Vào menu "Đơn Hàng" → Nhấn "Tạo Đơn Hàng"</p>
+                        <p><strong>2. Tìm sản phẩm:</strong> Vào menu "Sản Phẩm" → Sử dụng tìm kiếm hoặc lọc</p>
+                        <p><strong>3. Thêm khách hàng:</strong> Vào menu "Khách Hàng" → Nhấn "Thêm Khách Hàng"</p>
+                        <p><strong>4. Cập nhật trạng thái đơn hàng:</strong> Vào "Đơn Hàng" → Chọn đơn → Nhấn "Sửa"</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="auth.js"></script>
+    <script src="app.js"></script>
+    <script>
+        if (!requireAuth('sale', 'sales_staff')) return;
+
+        const user = getCurrentUser();
+        if (user) {
+            document.getElementById('userInfo').textContent = `Xin chào, ${user.fullName}`;
+        }
+
+        async function loadDashboard() {
+            try {
+                const orders = await apiCall('/orders');
+                const customers = await apiCall('/customers');
+                
+                const today = new Date().toISOString().split('T')[0];
+                const todayOrders = orders.filter(o => o.createdAt.startsWith(today));
+                const todayRevenue = todayOrders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
+                const pendingOrders = orders.filter(o => o.status === 'pending').length;
+                const newCustomers = customers.filter(c => c.createdAt.startsWith(today)).length;
+                
+                document.getElementById('todayOrders').textContent = todayOrders.length;
+                document.getElementById('todayRevenue').textContent = formatCurrency(todayRevenue);
+                document.getElementById('pendingOrders').textContent = pendingOrders;
+                document.getElementById('newCustomers').textContent = newCustomers;
+                
+                await loadRecentOrders();
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        async function loadRecentOrders() {
+            try {
+                const orders = await apiCall('/orders');
+                const customers = await apiCall('/customers');
+                
+                const recentOrders = orders
+                    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+                    .slice(0, 5);
+                
+                const ordersHtml = recentOrders.length > 0
+                    ? recentOrders.map(order => {
+                        const customer = customers.find(c => c.id === order.customerId);
+                        const customerName = customer ? customer.name : 'N/A';
+                        
+                        return `
+                            <div style="padding: 0.5rem; border-bottom: 1px solid #e5e7eb;">
+                                <strong>#${order.id.substring(0, 8)}</strong> - ${customerName} 
+                                - ${formatCurrency(order.totalAmount || 0)} VNĐ
+                                <span class="status-badge status-${order.status}">${getStatusText(order.status)}</span>
+                            </div>
+                        `;
+                    }).join('')
+                    : '<p>Chưa có đơn hàng nào</p>';
+                
+                document.getElementById('recentOrders').innerHTML = ordersHtml;
+            } catch (error) {
+                console.error('Error loading recent orders:', error);
+            }
+        }
+
+        function getStatusText(status) {
+            const statusMap = {
+                'pending': 'Chờ xử lý',
+                'processing': 'Đang xử lý',
+                'completed': 'Hoàn thành',
+                'cancelled': 'Đã hủy'
+            };
+            return statusMap[status] || status;
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Cửa Hàng - Admin</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo">
+                <h1>👟 Quản Lý Cửa Hàng</h1>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="admin-dashboard.html" class="active">Dashboard</a></li>
+                <li><a href="admin-products.html">Sản Phẩm</a></li>
+                <li><a href="admin-orders.html">Đơn Hàng</a></li>
+                <li><a href="admin-customers.html">Khách Hàng</a></li>
+                <li><a href="admin-warehouse.html">Kho</a></li>
+                <li><a href="admin-users.html">Người Dùng</a></li>
+                <li><a href="admin-reports.html">Báo Cáo</a></li>
+                <li><a href="#" onclick="logout()">Đăng Xuất</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="dashboard">
+            <div class="page-header">
+                <h2>Dashboard - Quản Trị Viên</h2>
+                <div>
+                    <span id="userInfo"></span>
+                </div>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">👟</div>
+                    <div class="stat-info">
+                        <h3 id="totalProducts">0</h3>
+                        <p>Tổng Sản Phẩm</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">📦</div>
+                    <div class="stat-info">
+                        <h3 id="totalOrders">0</h3>
+                        <p>Tổng Đơn Hàng</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-info">
+                        <h3 id="totalCustomers">0</h3>
+                        <p>Tổng Khách Hàng</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">💰</div>
+                    <div class="stat-info">
+                        <h3 id="totalRevenue">0</h3>
+                        <p>Doanh Thu (VNĐ)</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-info">
+                        <h3 id="totalInventory">0</h3>
+                        <p>Tổng Kho</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon">⏳</div>
+                    <div class="stat-info">
+                        <h3 id="pendingOrders">0</h3>
+                        <p>Đơn Chờ Xử Lý</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-sections">
+                <div class="section">
+                    <h3>Đơn Hàng Gần Đây</h3>
+                    <div id="recentOrders" class="table-container">
+                        <p>Đang tải...</p>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h3>Sản Phẩm Bán Chạy</h3>
+                    <div id="topProducts" class="table-container">
+                        <p>Đang tải...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="auth.js"></script>
+    <script src="app.js"></script>
+    <script>
+        // Check authentication
+        if (!requireAuth('admin')) {
+            // Redirect handled in requireAuth
+        }
+
+        // Display user info
+        const user = getCurrentUser();
+        if (user) {
+            document.getElementById('userInfo').textContent = `Xin chào, ${user.fullName} (Admin)`;
+        }
+
+        // Load dashboard data
+        async function loadDashboard() {
+            try {
+                const stats = await apiCall('/stats');
+                
+                document.getElementById('totalProducts').textContent = stats.totalProducts;
+                document.getElementById('totalOrders').textContent = stats.totalOrders;
+                document.getElementById('totalCustomers').textContent = stats.totalCustomers;
+                document.getElementById('totalRevenue').textContent = formatCurrency(stats.totalRevenue);
+                document.getElementById('totalInventory').textContent = stats.totalInventory;
+                document.getElementById('pendingOrders').textContent = stats.pendingOrders;
+                
+                await loadRecentOrders();
+                await loadTopProducts();
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        async function loadRecentOrders() {
+            try {
+                const orders = await apiCall('/orders');
+                const customers = await apiCall('/customers');
+                
+                const recentOrders = orders
+                    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+                    .slice(0, 5);
+                
+                const ordersHtml = recentOrders.length > 0
+                    ? recentOrders.map(order => {
+                        const customer = customers.find(c => c.id === order.customerId);
+                        const customerName = customer ? customer.name : 'N/A';
+                        const itemsCount = order.items ? order.items.length : 0;
+                        
+                        return `
+                            <div style="padding: 0.5rem; border-bottom: 1px solid #e5e7eb;">
+                                <strong>#${order.id.substring(0, 8)}</strong> - ${customerName} 
+                                - ${itemsCount} sản phẩm - ${formatCurrency(order.totalAmount || 0)} VNĐ
+                                <span class="status-badge status-${order.status}">${getStatusText(order.status)}</span>
+                            </div>
+                        `;
+                    }).join('')
+                    : '<p>Chưa có đơn hàng nào</p>';
+                
+                document.getElementById('recentOrders').innerHTML = ordersHtml;
+            } catch (error) {
+                console.error('Error loading recent orders:', error);
+            }
+        }
+
+        async function loadTopProducts() {
+            try {
+                const orders = await apiCall('/orders');
+                const products = await apiCall('/products');
+                
+                const productSales = {};
+                orders.forEach(order => {
+                    if (order.items) {
+                        order.items.forEach(item => {
+                            if (!productSales[item.productId]) {
+                                productSales[item.productId] = 0;
+                            }
+                            productSales[item.productId] += item.quantity;
+                        });
+                    }
+                });
+                
+                const topProducts = Object.entries(productSales)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 5)
+                    .map(([productId, sales]) => {
+                        const product = products.find(p => p.id === productId);
+                        return { product, sales };
+                    })
+                    .filter(item => item.product);
+                
+                const productsHtml = topProducts.length > 0
+                    ? topProducts.map(({ product, sales }) => `
+                        <div style="padding: 0.5rem; border-bottom: 1px solid #e5e7eb;">
+                            <strong>${product.name}</strong> - Đã bán: ${sales} - 
+                            Còn lại: ${product.quantity || 0}
+                        </div>
+                    `).join('')
+                    : '<p>Chưa có sản phẩm bán chạy</p>';
+                
+                document.getElementById('topProducts').innerHTML = productsHtml;
+            } catch (error) {
+                console.error('Error loading top products:', error);
+            }
+        }
+
+        function getStatusText(status) {
+            const statusMap = {
+                'pending': 'Chờ xử lý',
+                'processing': 'Đang xử lý',
+                'completed': 'Hoàn thành',
+                'cancelled': 'Đã hủy'
+            };
+            return statusMap[status] || status;
+        }
+
+        // Load on page load
+        loadDashboard();
+        setInterval(loadDashboard, 30000);
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Authentication</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .info-box {
+            background: #f3f4f6;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        button {
+            background: #4f46e5;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #4338ca;
+        }
+        .error {
+            color: red;
+        }
+        .success {
+            color: green;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Test Authentication</h1>
+    
+    <div class="info-box">
+        <h3>Token Status:</h3>
+        <p id="tokenStatus">Checking...</p>
+    </div>
+    
+    <div class="info-box">
+        <h3>User Info:</h3>
+        <pre id="userInfo">Loading...</pre>
+    </div>
+    
+    <div class="info-box">
+        <h3>Test API Calls:</h3>
+        <button onclick="testGetMe()">Test /api/auth/me</button>
+        <button onclick="testGetStats()">Test /api/stats</button>
+        <button onclick="testGetProducts()">Test /api/products</button>
+        <button onclick="clearToken()">Clear Token</button>
+        <div id="testResults"></div>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+        // Check token on load
+        function checkToken() {
+            const token = localStorage.getItem('token');
+            const user = localStorage.getItem('user');
+            
+            const tokenStatus = document.getElementById('tokenStatus');
+            const userInfo = document.getElementById('userInfo');
+            
+            if (token) {
+                tokenStatus.innerHTML = `<span class="success">✅ Token exists</span><br>Length: ${token.length} characters<br>First 20 chars: ${token.substring(0, 20)}...`;
+            } else {
+                tokenStatus.innerHTML = '<span class="error">❌ No token found</span>';
+            }
+            
+            if (user) {
+                try {
+                    const userObj = JSON.parse(user);
+                    userInfo.textContent = JSON.stringify(userObj, null, 2);
+                } catch (e) {
+                    userInfo.textContent = 'Error parsing user: ' + e.message;
+                }
+            } else {
+                userInfo.textContent = 'No user info found';
+            }
+        }
+        
+        async function testGetMe() {
+            const results = document.getElementById('testResults');
+            results.innerHTML = '<p>Testing /api/auth/me...</p>';
+            
+            try {
+                const response = await fetch('http://localhost:3000/api/auth/me', {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    results.innerHTML = `<p class="success">✅ Success!</p><pre>${JSON.stringify(data, null, 2)}</pre>`;
+                } else {
+                    results.innerHTML = `<p class="error">❌ Error: ${data.error}</p><pre>${JSON.stringify(data, null, 2)}</pre>`;
+                }
+            } catch (error) {
+                results.innerHTML = `<p class="error">❌ Exception: ${error.message}</p>`;
+            }
+        }
+        
+        async function testGetStats() {
+            const results = document.getElementById('testResults');
+            results.innerHTML = '<p>Testing /api/stats...</p>';
+            
+            try {
+                const result = await apiCall('/stats');
+                results.innerHTML = `<p class="success">✅ Success!</p><pre>${JSON.stringify(result, null, 2)}</pre>`;
+            } catch (error) {
+                results.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+        
+        async function testGetProducts() {
+            const results = document.getElementById('testResults');
+            results.innerHTML = '<p>Testing /api/products...</p>';
+            
+            try {
+                const result = await apiCall('/products');
+                results.innerHTML = `<p class="success">✅ Success! Got ${result.length} products</p>`;
+            } catch (error) {
+                results.innerHTML = `<p class="error">❌ Error: ${error.message}</p>`;
+            }
+        }
+        
+        function clearToken() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            checkToken();
+            document.getElementById('testResults').innerHTML = '<p>Token cleared!</p>';
+        }
+        
+        // Check on load
+        checkToken();
+        
+        // Re-check every 2 seconds
+        setInterval(checkToken, 2000);
+    </script>
+</body>
+</html>
+
+
